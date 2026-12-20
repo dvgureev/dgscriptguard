@@ -113,7 +113,7 @@ class PolicyTest(unittest.TestCase):
             self.assertFalse(acknowledgement(text), text)
 
     def test_cleanup(self):
-        from cases import ALLOW, BLOCK
+        from benchmarks.cases import ALLOW, BLOCK
 
         for text in BLOCK:
             self.assertGreater(classify(text), 0, text)
@@ -132,7 +132,7 @@ class PolicyTest(unittest.TestCase):
             self.assertEqual(classify(text), 1, text)
 
     def test_noise(self):
-        from cases import EDIT, EXACT, INTENT, NOISE
+        from benchmarks.cases import EDIT, EXACT, INTENT, NOISE
 
         for text in NOISE:
             self.assertGreater(classify(text), 0, text)
@@ -153,8 +153,7 @@ class PolicyTest(unittest.TestCase):
             self.assertLessEqual(classify(text), 0)
 
     def test_seen(self):
-        from cases import NO_REF, REF
-
+        from benchmarks.cases import NO_REF, REF
         from vllm_language_guard.policy import policy
 
         for text in NO_REF:
@@ -181,8 +180,7 @@ class PolicyTest(unittest.TestCase):
             self.assertEqual(policy(text), -1, text)
 
     def test_fast_policy(self):
-        from cases import ALLOW, BLOCK, INTENT, NO_REF, NOISE, REF
-
+        from benchmarks.cases import ALLOW, BLOCK, INTENT, NO_REF, NOISE, REF
         from vllm_language_guard.policy import _LOCALES, _OTHER, _full_policy, _plain, policy
 
         body = "class Meta: java = 'abackend'\n" * 30
