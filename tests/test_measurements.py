@@ -79,18 +79,23 @@ class MeasurementTests(unittest.TestCase):
             body = "\n".join(f"| Test | {row} | {row} | {row} |" for row in rows)
             return (
                 "<!-- summary:start -->\n"
-                "| Check | Stock ScriptGuard | WithScriptGuard | LanguageGuard |\n"
+                "| Check | ScriptGuard only | dgscriptguard + ScriptGuard | dgscriptguard only |\n"
                 "|---|---:|---:|---:|\n" + body + "\n<!-- summary:end -->"
             )
 
         data = fixture()
         en = table("511.0 / 511.0")
         m.check_summary(data, en)
-        m.check_summary(data, table("511,0 / 511,0"), ",")
+        ru = table("511,0 / 511,0").replace("ScriptGuard only", "Только ScriptGuard")
+        ru = ru.replace("dgscriptguard only", "Только dgscriptguard")
+        m.check_summary(data, ru, ",")
+        with self.assertRaises(ValueError):
+            m.check_summary(data, ru.replace("Только dgscriptguard", "LanguageGuard"), ",")
         for typo in (
             en.replace("0/96", "1/96", 1),
             en.replace("511.0", "511.2"),
-            en.replace("WithScriptGuard", "LanguageGuard"),
+            en.replace("dgscriptguard + ScriptGuard", "dgscriptguard only"),
+            en.replace("dgscriptguard + ScriptGuard", "WithScriptGuard"),
             en + en,
         ):
             with self.assertRaises(ValueError):

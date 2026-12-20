@@ -12,7 +12,11 @@ else:
     from measurements import PROFILES, SIZES, checked
 
 DOCS = Path(__file__).resolve().parents[1] / "docs"
-LABELS = ["Stock ScriptGuard", "WithScriptGuard", "LanguageGuard"]
+LABELS = {
+    "stock": ("ScriptGuard", "stock"),
+    "combined": ("dgscriptguard", "with ScriptGuard"),
+    "standalone": ("dgscriptguard", "standalone"),
+}
 INK = "#143043"
 MUTED = "#496174"
 LINE = "#d6e0e5"
@@ -25,7 +29,7 @@ def render(data):
     svg = [
         '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="376" '
         'viewBox="0 0 1200 376" role="img" aria-labelledby="title description">',
-        '<title id="title">CJK in Russian answers with reasoning off</title>',
+        '<title id="title">CJK in Russian answers with ScriptGuard and dgscriptguard</title>',
         '<desc id="description">Eight topics per input size. A dot marks CJK in the visible '
         "answer. A dark underline marks a reply that did not stop normally.</desc>",
         '<rect width="1200" height="376" rx="14" fill="#ffffff"/>',
@@ -51,7 +55,7 @@ def render(data):
 
     label(30, 46, "Qwen4   /   Russian answers", 27)
     label(1168, 45, "Reasoning off    ·    4,096 token limit", 21, MUTED, False, "end")
-    label(31, 96, "Processor", 19, MUTED)
+    label(31, 96, "Configuration", 19, MUTED)
     for i, size in enumerate(SIZES):
         label(370 + i * 232, 96, f"{size}K", 20, MUTED, True, "middle")
     label(1018, 96, "With CJK", 19, MUTED, True, "middle")
@@ -60,7 +64,9 @@ def render(data):
     for i, name in enumerate(PROFILES):
         y = 131 + 60 * i
         rows = [r for r in profiles[name]["natural"] if r["default"] == 0]
-        label(31, y + 19, LABELS[i], 22)
+        product, mode = LABELS[name]
+        label(31, y + 12, product, 22)
+        label(31, y + 34, mode, 18, MUTED, False)
         for r in rows:
             x = 272 + 232 * SIZES.index(r["size_k"]) + 25 * r["run"]
             cell(x, y, r["cjk"], r["stopped"])

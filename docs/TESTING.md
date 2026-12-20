@@ -65,7 +65,7 @@ For a short run, use `--sizes 60` on `mixed`, `natural`, `brief`, `extended`, `r
 
 ```bash
 python -m benchmarks.diagnose --model qwen4
-# WithScriptGuard only
+# Only when running dgscriptguard with ScriptGuard
 python -m benchmarks.diagnose --model qwen4 --combined
 ```
 
@@ -86,9 +86,9 @@ The diagnostic exit code checks the four switches. Inspect `exact`, `contains_ta
 
 ## Compare configurations
 
-For a baseline using the checkpoint processor, launch once with its original `script_guard:ScriptGuard`, then separately with `dgscriptguard.processor:WithScriptGuard`. Preserve model files, prompt template, sampling defaults, device placement, context limit, cache and MTP configuration. Measure `LanguageGuard` in a third launch to check independence from the companion. Avoid selecting runs or seeds by their answers.
+For a baseline using the checkpoint processor, launch once with its original `script_guard:ScriptGuard`, then separately with `dgscriptguard.processor:WithScriptGuard`. Preserve model files, prompt template, sampling defaults, device placement, context limit, cache and MTP configuration. Measure dgscriptguard alone in a third launch to check independence from the companion. Avoid selecting runs or seeds by their answers.
 
-If a restart is impractical, `--mode stock` with `WithScriptGuard` bypasses only the additional penalty. `--mode off` disables both layers. These are useful functional controls. Only separate launches measure all startup and registration differences. The smoke suite explicitly selects modes itself.
+When running dgscriptguard with ScriptGuard, `--mode stock` bypasses only the additional penalty without a restart. `--mode off` disables both layers. These are useful functional controls. Only separate launches measure all startup and registration differences. The smoke suite explicitly selects modes itself.
 
 Use the same script revision and settings on both sides. Retain the full JSONL for local comparison. Generated output is sensitive to precision, template changes, sampling and batching. For a stronger latency comparison, repeat several times in alternating order and keep the hardware idle between runs.
 
@@ -97,9 +97,9 @@ Use the same script revision and settings on both sides. Retain the full JSONL f
 Use the following for the extra set of 72 tasks. The paired client runs 12 blocks of 12 tasks, taking about twice as long as `variants`. It alternates which request mode goes first across six pairs of blocks. Each block gets a separate cache namespace. The two files retain the same order within each mode. Choose the command for the loaded processor.
 
 ```bash
-# WithScriptGuard
+# dgscriptguard + ScriptGuard
 python -m benchmarks.paired --model qwen4 --control stock --output-dir combined
-# LanguageGuard
+# dgscriptguard alone
 python -m benchmarks.paired --model qwen4 --control off --output-dir standalone
 ```
 
@@ -107,7 +107,7 @@ An independent check of long output under server defaults uses `extended`. With 
 
 ### Look for CJK inside Russian text
 
-On a running **standalone** LanguageGuard server, use the following optional paired check. It makes 16 requests. The client alternates `off` and `auto` on the same eight Russian prompts at 60K. The messages contain no CJK, and the requests include no artificial token bias. Each mode has a separate cache namespace. The file contains counts and offsets only.
+On a server running **dgscriptguard alone**, use the following optional paired check. It makes 16 requests. The client alternates `off` and `auto` on the same eight Russian prompts at 60K. The messages contain no CJK, and the requests include no artificial token bias. Each mode has a separate cache namespace. The file contains counts and offsets only.
 
 ```bash
 python -m benchmarks.boundaries --model qwen4 --output local-boundaries.json

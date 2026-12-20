@@ -332,11 +332,11 @@ def check_summary(data, text, decimal="."):
     )
     cells = [[c.strip() for c in line[1:-1].split("|")] for line in table]
     require(all(len(row) == 4 for row in cells), "Summary column count")
-    require(
-        cells[0][1].endswith("ScriptGuard")
-        and cells[0][2:] == ["WithScriptGuard", "LanguageGuard"],
-        "Summary column order",
-    )
+    labels = {
+        ".": ["ScriptGuard only", "dgscriptguard + ScriptGuard", "dgscriptguard only"],
+        ",": ["Только ScriptGuard", "dgscriptguard + ScriptGuard", "Только dgscriptguard"],
+    }
+    require(cells[0][1:] == labels.get(decimal), "Summary column order")
     samples = checked(data)
 
     def ratio(rows, key):

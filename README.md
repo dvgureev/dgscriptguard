@@ -10,7 +10,9 @@ By [Dmitry Gureev](https://gureev.ai), author of [*Цифровое мышлен
 
 ## Measured behavior
 
-With the original ScriptGuard, 16 of 24 long Russian answers had visible CJK. The combined class produced 0 such answers out of 24. LanguageGuard alone produced 0 out of 24. This comparison uses normal stopping with reasoning disabled and no artificial token bias.
+With the stock ScriptGuard alone, **16 of 24** long Russian answers contained visible CJK characters. With **dgscriptguard**, the count fell to **0 of 24** in both configurations. We tested dgscriptguard alongside the stock ScriptGuard and on its own.
+
+We disabled reasoning, used normal stopping and applied no artificial token bias.
 
 ![Visible CJK and cutoffs for each of the 24 prompts under three configurations](docs/russian-answers.svg)
 
@@ -18,7 +20,7 @@ Each cell is one reply. A dot marks CJK. An underline marks a reply that did not
 
 <!-- summary:start -->
 
-| Check | Stock ScriptGuard | WithScriptGuard | LanguageGuard |
+| Check | ScriptGuard only | dgscriptguard + ScriptGuard | dgscriptguard only |
 |---|---:|---:|---:|
 | Long Russian answers with CJK, reasoning off | 16/24 | 0/24 | 0/24 |
 | CJK among normally stopped answers in that set | 15/22 | 0/19 | 0/21 |
@@ -68,9 +70,10 @@ and tool calling.
 
 When ready, check the original client URL. From the project root run
 PYTHONPATH=src python -m benchmarks.diagnose with the actual --model and vLLM
---base-url without /v1. Add --combined for WithScriptGuard. Check that every
-value in switches is true. Compare auto and off on all three examples (Принято,
-東京.csv, 水). If startup or the API fails, roll back and verify recovery.
+--base-url without /v1. Add --combined when using dgscriptguard with ScriptGuard.
+Check that every value in switches is true.
+Compare auto and off on all three examples (Принято, 東京.csv, 水).
+If startup or the API fails, roll back and verify recovery.
 Show what changed, test results and a rollback command without exposing secrets.
 ```
 
@@ -96,7 +99,7 @@ vllm serve "$MODEL_DIR" --served-model-name qwen4 \
   --logits-processors dgscriptguard.processor:LanguageGuard
 ```
 
-`LanguageGuard` runs independently. If you already use the checkpoint's ScriptGuard and want to keep its other rules, replace its entry with `dgscriptguard.processor:WithScriptGuard`. Follow the [combined and Docker examples](docs/INSTALL.md) for the extra import path.
+This example runs dgscriptguard on its own. If you already use the checkpoint's ScriptGuard and want to keep its other rules, replace its entry with `dgscriptguard.processor:WithScriptGuard`. Follow the [combined and Docker examples](docs/INSTALL.md) for the extra import path.
 
 ### Existing installations
 
@@ -214,7 +217,7 @@ No client changes are needed for `auto`. To override one request, pass an extens
 | `auto` | Infer intent, allow explicit CJK tasks and selected literals |
 | `ru` | Apply the CJK penalty even to requests for literal text |
 | `off` | Disable this processor and its optional companion |
-| `stock` | Combined class only. Use the checkpoint's automatic policy alone |
+| `stock` | When using dgscriptguard with ScriptGuard, apply only the stock ScriptGuard rules |
 
 ## What it can and cannot do
 
