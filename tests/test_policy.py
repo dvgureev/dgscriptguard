@@ -2,7 +2,7 @@
 
 import unittest
 
-from vllm_language_guard.policy import acknowledgement, cjk_bytes, classify
+from dgscriptguard.policy import acknowledgement, cjk_bytes, classify
 
 
 class PolicyTest(unittest.TestCase):
@@ -154,7 +154,7 @@ class PolicyTest(unittest.TestCase):
 
     def test_seen(self):
         from benchmarks.cases import NO_REF, REF
-        from vllm_language_guard.policy import policy
+        from dgscriptguard.policy import policy
 
         for text in NO_REF:
             self.assertEqual(policy(text), 1, text)
@@ -181,7 +181,7 @@ class PolicyTest(unittest.TestCase):
 
     def test_fast_policy(self):
         from benchmarks.cases import ALLOW, BLOCK, INTENT, NO_REF, NOISE, REF
-        from vllm_language_guard.policy import _LOCALES, _OTHER, _full_policy, _plain, policy
+        from dgscriptguard.policy import _LOCALES, _OTHER, _full_policy, _plain, policy
 
         body = "class Meta: java = 'abackend'\n" * 30
         for word in (*_OTHER, *_LOCALES, "漢", "chİnese", "Kr", "japanese"):

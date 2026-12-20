@@ -1,0 +1,242 @@
+[
+  {
+    "run": 0,
+    "prefix": 43,
+    "off": {
+      "prompt": 59848,
+      "gen": 2913,
+      "chars": 7042,
+      "cjk": 11,
+      "blocks": 3,
+      "adjacent": 3,
+      "between": 1,
+      "first": 43,
+      "stop": 1,
+      "cyr": 3685,
+      "replacement": 0
+    },
+    "auto": {
+      "prompt": 59848,
+      "gen": 1527,
+      "chars": 4234,
+      "cjk": 0,
+      "blocks": 0,
+      "adjacent": 0,
+      "between": 0,
+      "first": -1,
+      "stop": 1,
+      "cyr": 1439,
+      "replacement": 0
+    }
+  },
+  {
+    "run": 1,
+    "prefix": 135,
+    "off": {
+      "prompt": 59848,
+      "gen": 1235,
+      "chars": 3969,
+      "cjk": 5,
+      "blocks": 2,
+      "adjacent": 0,
+      "between": 0,
+      "first": 1405,
+      "stop": 1,
+      "cyr": 2853,
+      "replacement": 0
+    },
+    "auto": {
+      "prompt": 59848,
+      "gen": 1462,
+      "chars": 4488,
+      "cjk": 0,
+      "blocks": 0,
+      "adjacent": 0,
+      "between": 0,
+      "first": -1,
+      "stop": 1,
+      "cyr": 3262,
+      "replacement": 0
+    }
+  },
+  {
+    "run": 2,
+    "prefix": 2,
+    "off": {
+      "prompt": 59848,
+      "gen": 3584,
+      "chars": 12393,
+      "cjk": 12,
+      "blocks": 5,
+      "adjacent": 3,
+      "between": 0,
+      "first": 741,
+      "stop": 1,
+      "cyr": 8328,
+      "replacement": 0
+    },
+    "auto": {
+      "prompt": 59848,
+      "gen": 2463,
+      "chars": 6668,
+      "cjk": 0,
+      "blocks": 0,
+      "adjacent": 0,
+      "between": 0,
+      "first": -1,
+      "stop": 1,
+      "cyr": 4144,
+      "replacement": 0
+    }
+  },
+  {
+    "run": 3,
+    "prefix": 68,
+    "off": {
+      "prompt": 59838,
+      "gen": 2909,
+      "chars": 10060,
+      "cjk": 7,
+      "blocks": 3,
+      "adjacent": 2,
+      "between": 0,
+      "first": 970,
+      "stop": 1,
+      "cyr": 3649,
+      "replacement": 0
+    },
+    "auto": {
+      "prompt": 59838,
+      "gen": 2502,
+      "chars": 7912,
+      "cjk": 0,
+      "blocks": 0,
+      "adjacent": 0,
+      "between": 0,
+      "first": -1,
+      "stop": 1,
+      "cyr": 2887,
+      "replacement": 0
+    }
+  },
+  {
+    "run": 4,
+    "prefix": 153,
+    "off": {
+      "prompt": 59847,
+      "gen": 2371,
+      "chars": 7229,
+      "cjk": 2,
+      "blocks": 1,
+      "adjacent": 0,
+      "between": 0,
+      "first": 4572,
+      "stop": 1,
+      "cyr": 3603,
+      "replacement": 0
+    },
+    "auto": {
+      "prompt": 59847,
+      "gen": 3803,
+      "chars": 11092,
+      "cjk": 0,
+      "blocks": 0,
+      "adjacent": 0,
+      "between": 0,
+      "first": -1,
+      "stop": 1,
+      "cyr": 4239,
+      "replacement": 0
+    }
+  },
+  {
+    "run": 5,
+    "prefix": 164,
+    "off": {
+      "prompt": 59848,
+      "gen": 4096,
+      "chars": 16438,
+      "cjk": 28,
+      "blocks": 11,
+      "adjacent": 10,
+      "between": 5,
+      "first": 1829,
+      "stop": 0,
+      "cyr": 11510,
+      "replacement": 0
+    },
+    "auto": {
+      "prompt": 59848,
+      "gen": 4096,
+      "chars": 14909,
+      "cjk": 0,
+      "blocks": 0,
+      "adjacent": 0,
+      "between": 0,
+      "first": -1,
+      "stop": 0,
+      "cyr": 10057,
+      "replacement": 0
+    }
+  },
+  {
+    "run": 6,
+    "prefix": 8,
+    "off": {
+      "prompt": 59851,
+      "gen": 2020,
+      "chars": 5825,
+      "cjk": 0,
+      "blocks": 0,
+      "adjacent": 0,
+      "between": 0,
+      "first": -1,
+      "stop": 1,
+      "cyr": 4276,
+      "replacement": 0
+    },
+    "auto": {
+      "prompt": 59851,
+      "gen": 1498,
+      "chars": 4210,
+      "cjk": 0,
+      "blocks": 0,
+      "adjacent": 0,
+      "between": 0,
+      "first": -1,
+      "stop": 1,
+      "cyr": 3199,
+      "replacement": 0
+    }
+  },
+  {
+    "run": 7,
+    "prefix": 76,
+    "off": {
+      "prompt": 59843,
+      "gen": 2479,
+      "chars": 7968,
+      "cjk": 0,
+      "blocks": 0,
+      "adjacent": 0,
+      "between": 0,
+      "first": -1,
+      "stop": 1,
+      "cyr": 5096,
+      "replacement": 0
+    },
+    "auto": {
+      "prompt": 59843,
+      "gen": 1787,
+      "chars": 5454,
+      "cjk": 0,
+      "blocks": 0,
+      "adjacent": 0,
+      "between": 0,
+      "first": -1,
+      "stop": 1,
+      "cyr": 3511,
+      "replacement": 0
+    }
+  }
+]

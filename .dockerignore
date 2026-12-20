@@ -1,0 +1,5 @@
+**
+!dist/
+!dist/dgscriptguard-*-py3-none-any.whl
+!examples/
+!examples/Dockerfile

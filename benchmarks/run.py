@@ -7,12 +7,22 @@ from contextlib import nullcontext
 from pathlib import Path
 from statistics import median
 
-from .agent import agent
+from .agent import agent, variants
 from .client import Client
-from .contexts import rates
+from .contexts import brief, extended, natural, rates
 from .language import language, mixed, smoke
 
-SUITES = {"smoke": smoke, "language": language, "mixed": mixed, "rates": rates, "agent": agent}
+SUITES = {
+    "smoke": smoke,
+    "language": language,
+    "mixed": mixed,
+    "rates": rates,
+    "agent": agent,
+    "variants": variants,
+    "natural": natural,
+    "extended": extended,
+    "brief": brief,
+}
 
 
 def summarize(rows):
@@ -44,9 +54,15 @@ def summarize(rows):
             )
         if name.startswith("primer_"):
             agg["ttft_s"] = round(group[0]["ttft"], 5)
-        if name == "mixed_report":
+        if name in ("mixed_report", "brief"):
             agg["correct"] = sum(r["correct"] for r in group)
             agg["replacement"] = sum(r["replacement"] for r in group)
+        if name.startswith("natural_") or name in ("brief", "extended"):
+            agg["stopped"] = sum(r["finish"] == "stop" for r in group)
+            agg["empty"] = sum(r["empty"] for r in group)
+            agg["replacement"] = sum(r["replacement"] for r in group)
+            agg["cjk_stopped"] = sum(bool(r["cjk"]) and r["finish"] == "stop" for r in group)
+            agg["generated"] = sum(r["gen"] for r in group)
         result[name] = agg
     return result
 

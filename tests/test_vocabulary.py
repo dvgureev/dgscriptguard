@@ -7,9 +7,9 @@ from pathlib import Path
 
 import numpy as np
 
-from vllm_language_guard import policy
-from vllm_language_guard.policy import EOL, IM_END, IM_START, USER, has_tool_result, user_text
-from vllm_language_guard.vocabulary import (
+from dgscriptguard import policy
+from dgscriptguard.policy import EOL, IM_END, IM_START, USER, has_tool_result, user_text
+from dgscriptguard.vocabulary import (
     MARKERS,
     load_vocabulary,
     parse_ranks,

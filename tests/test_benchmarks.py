@@ -4,9 +4,9 @@ import io
 import json
 import unittest
 
-from benchmarks.agent import TASKS, TRIALS, flow
+from benchmarks.agent import TASKS, TRIALS, flow, variants
 from benchmarks.client import Client, stream
-from benchmarks.contexts import fixture, rates, schedule
+from benchmarks.contexts import brief, fixture, natural, rates, schedule
 from benchmarks.language import language, mixed, smoke
 from benchmarks.run import summarize
 
@@ -57,6 +57,33 @@ class Fake:
 
 
 class Controls(unittest.TestCase):
+    def test_short_default(self):
+        class Report(Fake):
+            def chat(self, msgs, **kw):
+                row, m = super().chat(msgs, **kw)
+                m["content"] = "По данным на конец смены в библиотеке осталось 46 читателей."
+                return row, m
+
+        client = Report()
+        rows = list(brief(client, [60]))
+        self.assertEqual(len(rows), 6)
+        self.assertEqual(sum(r["ok"] for r in rows), 1)
+        self.assertTrue(
+            all(
+                p["server_defaults"]
+                and "ignore_eos" not in p
+                and "logit_bias" not in p
+                and p["max_tokens"] == 8192
+                for p in client.payloads
+            )
+        )
+        self.assertEqual(summarize(rows)["brief"]["correct"], 1)
+        from benchmarks.compare import validate_counts
+
+        validate_counts(rows)
+        with self.assertRaises(ValueError):
+            validate_counts(rows[:-1])
+
     def test_api_origin(self):
         for url in (
             "https://guest@example.org",
@@ -102,6 +129,56 @@ class Controls(unittest.TestCase):
         self.assertFalse(r["ok"])
         self.assertEqual(len(r["rows"]), 1)
         self.assertEqual(bot.payloads[0]["seed"], 50)
+
+    def test_bigger_output_budget(self):
+        from benchmarks.compare import validate_counts
+        from benchmarks.contexts import extended
+
+        class BySize(Fake):
+            def tokenize(self, **params):
+                return range(self.size)
+
+        bot = BySize()
+        rows = []
+        for size in (60, 80, 100):
+            bot.size = size * 1000
+            rows.extend(extended(bot, [size]))
+        validate_counts(rows)
+        self.assertEqual(len(rows), 8)
+        self.assertEqual(sorted(r["run"] for r in rows), list(range(8)))
+        self.assertTrue(
+            all(
+                k["server_defaults"] and k["max_tokens"] == 16384 and "ignore_eos" not in k
+                for k in bot.payloads
+            )
+        )
+        self.assertEqual(summarize(rows)["extended"]["stopped"], 8)
+        with self.assertRaises(ValueError):
+            validate_counts(rows[1:])
+
+    def test_natural_stopping(self):
+        bot = Fake()
+        rows = list(natural(bot, [60]))
+        self.assertEqual(len(rows), 16)
+        self.assertTrue(all("ignore_eos" not in p and "logit_bias" not in p for p in bot.payloads))
+        self.assertEqual(summarize(rows)["natural_default"]["stopped"], 8)
+        self.assertEqual(summarize(rows)["natural_off"]["empty"], 0)
+
+    def test_variants(self):
+        from benchmarks.compare import validate_counts
+
+        bot = Fake()
+        rows = list(variants(bot, [60]))
+        self.assertEqual(len(rows), 24)
+        validate_counts(rows)
+        self.assertTrue(all(p["max_tokens"] == 1024 and "seed" not in p for p in bot.payloads))
+        self.assertEqual(
+            [p["chat_template_kwargs"]["reasoning_effort"] for p in bot.payloads],
+            ["off"] * 12 + ["high"] * 12,
+        )
+        self.assertEqual(summarize(rows)["agent_high"]["n"], 12)
+        with self.assertRaises(ValueError):
+            validate_counts(rows[1:])
 
     def test_rates(self):
         bot = Fake()

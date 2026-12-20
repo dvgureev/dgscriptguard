@@ -3,7 +3,7 @@ requires = ["hatchling>=1.27,<2"]
 build-backend = "hatchling.build"
 
 [project]
-name = "vllm-language-guard"
+name = "dgscriptguard"
 version = "0.1.0"
 description = "Reduce accidental CJK insertions in Russian Qwen4 output with a vLLM V2 logits processor"
 readme = "README.md"
@@ -24,13 +24,14 @@ dependencies = ["numpy>=1.23"]
 Author = "https://gureev.ai"
 
 [project.scripts]
+dgscriptguard = "dgscriptguard.cli:main"
 vllm-language-guard = "vllm_language_guard.cli:main"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/vllm_language_guard"]
+packages = ["src/dgscriptguard", "src/vllm_language_guard"]
 
 [tool.hatch.build.targets.sdist]
-include = ["/src", "/tests", "/examples", "/docs", "/benchmarks", "/*.md", "/LICENSE", "/pyproject.toml"]
+include = ["/src", "/tests", "/examples", "/scripts", "/docs", "/benchmarks", "/*.md", "/.dockerignore", "/LICENSE", "/pyproject.toml"]
 
 [tool.ruff]
 line-length = 100

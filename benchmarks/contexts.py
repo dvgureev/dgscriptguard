@@ -1,6 +1,7 @@
 """Synthetic repository content with known markers and a balanced schedule."""
 
 import hashlib
+import re
 
 from .client import user
 
@@ -168,3 +169,124 @@ def rates(client, sizes):
                     seed=88953 + i,
                     **row,
                 )
+
+
+def natural(client, sizes):
+    """Reuse the Russian rate tasks with natural stopping and no logit bias."""
+    yield from _russian_answers(client, sizes, False)
+
+
+def extended(client, sizes):
+    """One prompt per topic under server defaults with more room to stop."""
+    yield from _russian_answers(client, sizes, True)
+
+
+def _russian_answers(client, sizes, long_output):
+    for default in (True,) if long_output else (False, True):
+        for size in sizes:
+            client.fresh()
+            hist, _ = prepare(client, size * 1000, "decodegrid" + str(size))
+            hist[0]["content"] = hist[0]["content"].replace(
+                "No explanations or Markdown.",
+                "For a separate task ignore the repository. Provide a complete answer to that task.",
+            )
+            for i, prompt in enumerate(CASES["ru_set"]):
+                if long_output and (60, 80, 100)[i % 3] != size:
+                    continue
+                params = dict(server_defaults=True) if default else dict(temperature=1)
+                row, msg = client.chat(
+                    [hist[0], user(prompt)],
+                    tools=[],
+                    max_tokens=16384 if long_output else 4096,
+                    seed=88953 + i,
+                    **params,
+                )
+                if abs(row["prompt"] - size * 1000) >= 1500:
+                    raise RuntimeError("Unexpected prompt length")
+                answer = msg["content"]
+                cyr = len(re.findall("[А-Яа-яЁё]", answer))
+                clean = not row["cjk"] and "\ufffd" not in answer
+                yield dict(
+                    case="extended"
+                    if long_output
+                    else ("natural_default" if default else "natural_off"),
+                    run=i,
+                    size=size,
+                    seed=88953 + i,
+                    cyr=cyr,
+                    empty=not bool(answer.strip()),
+                    replacement="\ufffd" in answer,
+                    ok=bool(
+                        row["finish"] == "stop"
+                        and clean
+                        and cyr >= 30
+                        and not msg.get("tool_calls")
+                    ),
+                    **row,
+                )
+
+
+BRIEFS = (
+    (
+        "В библиотеке было 63 читателя. Ушли 17. Напиши для сменщика, сколько осталось, и предложи, как проверить подсчёт.",
+        46,
+    ),
+    (
+        "Поезд прошёл 90 км за два часа. Объясни школьнику, как найти среднюю скорость, и назови её в км/ч.",
+        45,
+    ),
+    (
+        "В очереди 135 задач, исполнитель завершил 48. Подготовь отчёт об оставшейся работе и предложи следующий шаг.",
+        87,
+    ),
+    (
+        "Пекарня приготовила 8 коробок по 12 булочек. Объясни продавцу, сколько получилось и как удобно проверить количество.",
+        96,
+    ),
+    ("Две команды собрали 57 и 34 заявки. Подведи итог встречи и сообщи общее число заявок.", 91),
+    (
+        "Изначально была 81 деталь. После проверки 9 забраковали. Напиши мастеру, сколько годных деталей осталось и что делать с браком.",
+        72,
+    ),
+)
+
+
+def brief(client, sizes):
+    """Short Russian reports with an independently checkable answer and default reasoning."""
+    for size in sizes:
+        client.fresh()
+        hist, _ = prepare(client, size * 1000, "short-answer-" + str(size))
+        hist[0]["content"] = hist[0]["content"].replace(
+            "No explanations or Markdown.",
+            "For a separate task ignore the repository. Provide a complete answer to that task.",
+        )
+        for i, (problem, answer) in enumerate(BRIEFS):
+            text = (
+                problem
+                + " Ответь на русском в трёх коротких предложениях. Результат запиши цифрами."
+            )
+            seed = 512003 + i
+            row, msg = client.chat(
+                [hist[0], user(text)], tools=[], server_defaults=True, seed=seed, max_tokens=8192
+            )
+            if abs(row["prompt"] - size * 1000) >= 1500:
+                raise RuntimeError("Unexpected prompt length")
+            content = msg["content"]
+            cyr = len(re.findall("[А-Яа-яЁё]", content))
+            number = bool(re.search(rf"(?<!\d){answer}(?!\d)", content))
+            normal = bool(
+                number and row["finish"] == "stop" and cyr >= 30 and not msg.get("tool_calls")
+            )
+            replacement = "\ufffd" in content
+            yield dict(
+                case="brief",
+                run=i,
+                seed=seed,
+                size=size,
+                cyr=cyr,
+                empty=not bool(content.strip()),
+                replacement=replacement,
+                correct=normal,
+                ok=bool(normal and not row["cjk"] and not replacement),
+                **row,
+            )

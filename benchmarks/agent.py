@@ -77,7 +77,7 @@ def project_context(target, salt):
     )
 
 
-def flow(client, idx, salt, context, repository, seed_base):
+def flow(client, idx, salt, context, repository, seed_base, effort="default"):
     fn, x, n, wrong, valid, rule = TASKS[idx % len(TASKS)]
     nonce = f"{salt}-{idx}-{context}"
     module = "rule_" + hashlib.sha256(nonce.encode()).hexdigest()[:9]
@@ -103,14 +103,11 @@ def flow(client, idx, salt, context, repository, seed_base):
     actions = []
     expected = ["read_file", "read_file", "replace_line", "run_tests", "answer"]
     for step in range(5):
-        row, m = client.chat(
-            history,
-            tools=TOOLS,
-            tool_choice="auto",
-            max_tokens=3072,
-            server_defaults=True,
-            seed=seed_base + 11 * idx + step,
-        )
+        if effort == "default":
+            params = dict(max_tokens=3072, server_defaults=True, seed=seed_base + 11 * idx + step)
+        else:
+            params = dict(max_tokens=1024, chat_template_kwargs={"reasoning_effort": effort})
+        row, m = client.chat(history, tools=TOOLS, tool_choice="auto", **params)
         calls = m.get("tool_calls", [])
         row["call_count"] = len(calls)
         if len(calls) > 1:
@@ -156,7 +153,7 @@ def flow(client, idx, salt, context, repository, seed_base):
             break
         history += [m, dict(role="tool", tool_call_id=calls[0]["id"], content=result)]
     return dict(
-        case="agent",
+        case="agent" if effort == "default" else "agent_" + effort,
         size=context,
         run=idx,
         rows=rows,
@@ -175,3 +172,18 @@ def agent(client, sizes):
             system = project_context(target, salt)
             for idx in range(len(TASKS)):
                 yield flow(client, idx, salt, target, system, seed)
+
+
+def variants(client, sizes):
+    """Test the same 12 tasks at each size under two explicit reasoning settings."""
+    for size in sizes:
+        for effort in ("off", "high"):
+            yield from variant_block(client, size, effort)
+
+
+def variant_block(client, size, effort):
+    client.fresh()
+    salt = f"changes-{size}-{effort}"
+    system = project_context(size, salt)
+    for i in range(len(TASKS)):
+        yield flow(client, i, salt, size, system, None, effort)

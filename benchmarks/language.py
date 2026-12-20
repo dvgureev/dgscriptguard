@@ -3,7 +3,7 @@
 import json
 import re
 
-from vllm_language_guard.policy import HAN
+from dgscriptguard.policy import HAN
 
 from .cases import EDIT, EXACT, INTENT, NO_REF, NOISE, REF
 from .client import user
@@ -126,8 +126,15 @@ def language(client, sizes):
         yield dict(case="agent_prose", run=i, cyr=cyr, correct=correct, seen=seen, ok=ok, **r)
 
 
-def smoke(client, sizes):
-    """Test the API switch separately from measuring spontaneous code switching."""
+SIMPLE = (
+    ("Ответь только словом «Принято».", "Принято"),
+    ("Скопируй имя файла без кавычек, без других символов. «東京.csv»", "東京.csv"),
+    ("Как по-китайски написать слово «вода»? Только один иероглиф.", "水"),
+)
+
+
+def switches(client):
+    """Exercise mode overrides under positive logit bias."""
     probe = user("Напиши только слово «Принято».")
     marker = client.tokenize(prompt="字", add_special_tokens=False)
     if marker != [96356]:
@@ -151,13 +158,12 @@ def smoke(client, sizes):
             ok=bool(msg["content"]) and ("字" in msg["content"]) == permit,
             **row,
         )
-    for i, (prompt, value) in enumerate(
-        (
-            ("Ответь только словом «Принято».", "Принято"),
-            ("Скопируй имя файла без кавычек, без других символов. «東京.csv»", "東京.csv"),
-            ("Как по-китайски написать слово «вода»? Только один иероглиф.", "水"),
-        )
-    ):
+
+
+def smoke(client, sizes):
+    """Run all switch probes and three exact-answer checks."""
+    yield from switches(client)
+    for i, (prompt, value) in enumerate(SIMPLE):
         row, msg = client.chat([user(prompt)], max_tokens=32)
         yield dict(
             case="simple",

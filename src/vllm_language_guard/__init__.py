@@ -1,4 +1,4 @@
-"""Russian text policy for Qwen4. The vLLM adapter loads separately."""
+"""Compatibility package for applications importing vllm_language_guard."""
 
 from .policy import policy
 

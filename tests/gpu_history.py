@@ -8,7 +8,7 @@ from types import SimpleNamespace as NS
 
 import torch
 
-from vllm_language_guard.kernels import arguments
+from dgscriptguard.kernels import arguments
 
 OPEN = 248058
 CLOSE = 248059

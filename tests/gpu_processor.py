@@ -7,8 +7,8 @@ from types import SimpleNamespace as NS
 import numpy as np
 import torch
 
-from vllm_language_guard.policy import EOL, IM_END, IM_START, USER
-from vllm_language_guard.processor import LanguageGuard, WithScriptGuard
+from dgscriptguard.policy import EOL, IM_END, IM_START, USER
+from dgscriptguard.processor import LanguageGuard, WithScriptGuard
 
 
 def run(folder, combined):

@@ -11,7 +11,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-from vllm_language_guard.policy import HAN
+from dgscriptguard.policy import HAN
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):

@@ -1,0 +1,45 @@
+x-guard: &guard
+  image: "${VLLM_IMAGE:?Set VLLM_IMAGE to your vLLM image}"
+  environment:
+    PYTHONPATH: /opt/language-guard
+  volumes:
+    - type: bind
+      source: ../src
+      target: /opt/language-guard
+      read_only: true
+      bind:
+        create_host_path: false
+    - type: bind
+      source: "${MODEL_DIR:?Set MODEL_DIR to the absolute path of your Qwen4 directory}"
+      target: /model
+      read_only: true
+      bind:
+        create_host_path: false
+
+services:
+  check:
+    <<: *guard
+    profiles: [check]
+    network_mode: none
+    entrypoint: ["python3"]
+    command: ["-m", "dgscriptguard.cli", "check", "/model"]
+
+  vllm:
+    <<: *guard
+    entrypoint: ["vllm", "serve"]
+    command:
+      - /model
+      - --served-model-name
+      - qwen4
+      - --logits-processors
+      - dgscriptguard.processor:LanguageGuard
+    ports:
+      - "127.0.0.1:8000:8000"
+    shm_size: 8gb
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
