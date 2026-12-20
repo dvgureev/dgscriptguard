@@ -2,6 +2,10 @@
 
 A useful bug report identifies the decision that went wrong. Include a short synthetic user instruction, the expected language or literal, the selected class, the request mode and the vLLM runner version. When a tool is involved, replace its response with the shortest invented value that still triggers the problem. Keep conversations, reasoning traces, real file names, access tokens and endpoint URLs private.
 
+## README translations
+
+Edit the Russian version in `README.md` and the English version in `README.en.md`. Copy `README.md` to `README.ru.md` to keep existing links and section anchors working.
+
 ## Reproduce locally
 
 For a single instruction use `printf 'Повтори имя файла «東京.csv»' | dgscriptguard classify`. The CLI handles plain text only. For history or tool cases add a regression test with a mock prompt in [tests](tests). When changing language rules, include one case for unwanted characters and another for an intentional quote or translation.

@@ -1,87 +1,87 @@
 # dgscriptguard
 
-[По-русски](README.ru.md) · [Install with an agent](#install-with-a-coding-agent) · [Installation](docs/INSTALL.md) · [How it works](docs/IMPLEMENTATION.md) · [Run the tests](docs/TESTING.md)
+[English](README.en.md) · [Установка с агентом](#установка-с-помощью-ии-агента) · [Установка и Docker](docs/INSTALL.md) · [Принцип работы](docs/IMPLEMENTATION.md) · [Методика тестирования](docs/TESTING.md)
 
-A vLLM logits processor that reduces stray Chinese, Japanese and Korean characters in **Russian answers from Qwen4**. A Russian summary should read `Соединение восстановлено` even when the log contains `Соеди近нение`. A request to copy `東京.csv` should keep the original file name.
+Патч для **русских ответов Qwen4 в vLLM**. Снижает вероятность случайных китайских, японских и корейских символов (CJK). Например, в сводке по журналу с повреждённым словом `Соеди近нение` мы хотим получить `Соединение восстановлено`, а в имени файла `東京.csv` оба иероглифа нужны.
 
-The guard runs before sampling, including during streaming and tool calls. It needs no weight changes, additional model or proxy. The automatic mode reads the user's instruction so a request in Russian can still ask for a Chinese translation.
+Фильтр работает перед выбором следующего токена, в том числе в потоковых ответах и вызовах инструментов. В режиме `auto` он учитывает инструкцию пользователя. Можно по-русски попросить перевод на китайский. Менять веса модели или ставить отдельный прокси не требуется.
 
-By [Dmitry Gureev](https://gureev.ai), author of [*Цифровое мышление в бизнесе*](https://www.mann-ivanov-ferber.ru/catalog/product/cifrovoe-myslenie-v-biznese/) and [*Цифровое знание в бизнесе*](https://www.mann-ivanov-ferber.ru/catalog/product/cifrovoe-znanie-v-biznese/). Both books are in Russian.
+Автор — [Дмитрий Гуреев](https://gureev.ai). Книги [«Цифровое мышление в бизнесе»](https://www.mann-ivanov-ferber.ru/catalog/product/cifrovoe-myslenie-v-biznese/) и [«Цифровое знание в бизнесе»](https://www.mann-ivanov-ferber.ru/catalog/product/cifrovoe-znanie-v-biznese/).
 
-## Measured behavior
+## Что показал тест
 
-With the stock ScriptGuard alone, **16 of 24** long Russian answers contained visible CJK characters. With **dgscriptguard**, the count fell to **0 of 24** in both configurations. We tested dgscriptguard alongside the stock ScriptGuard and on its own.
+Со штатным [ScriptGuard](https://huggingface.co/cloud19/Qwen4-35B-A3B-Uncensored-FP8/tree/d2f8f01cd27a06dc3f77879f3aab8fa7e2344650/extras/script_guard) символы CJK встретились в **16 из 24** длинных ответов на русском. **С dgscriptguard таких ответов было 0 из 24** в каждом из двух вариантов — вместе со штатным ScriptGuard и без него.
 
-We disabled reasoning, used normal stopping and applied no artificial token bias.
+Использовали одни и те же веса Qwen4 и входы длиной 60, 80 и 100 тысяч токенов. Рассуждения отключили, вставки иероглифов не провоцировали. Запросы отправляли по одному.
 
-![Visible CJK and cutoffs for each of the 24 prompts under three configurations](docs/russian-answers.svg)
+![Видимые символы CJK и обрывы по 24 запросам для трёх конфигураций](docs/russian-answers.svg)
 
-Each cell is one reply. A dot marks CJK. An underline marks a reply that did not stop normally. We sent one request at a time with 60K, 80K and 100K input tokens, using the same Qwen4 weights in all three launches.
+Один квадрат — один ответ. Точка отмечает вставку CJK, черта снизу — обрыв по лимиту.
 
 <!-- summary:start -->
 
-| Check | ScriptGuard only | dgscriptguard + ScriptGuard | dgscriptguard only |
+| Проверка | Только ScriptGuard | dgscriptguard + ScriptGuard | Только dgscriptguard |
 |---|---:|---:|---:|
-| Long Russian answers with CJK, reasoning off | 16/24 | 0/24 | 0/24 |
-| CJK among normally stopped answers in that set | 15/22 | 0/19 | 0/21 |
-| Normally stopped answers in that set | 22/24 | 19/24 | 21/24 |
-| Answers with CJK after tool output | 3/96 | 0/96 | 0/96 |
-| Biased character suppressed when unwanted | 0/20 | 20/20 | 20/20 |
-| Biased character allowed when requested | 16/16 | 16/16 | 16/16 |
-| Successful agent tasks, server defaults | 139/144 | 140/144 | 140/144 |
-| Additional agent tasks, off/high | 72/72 | 69/72 | 72/72 |
-| Decode tokens/s, defaults / reasoning off | 210.4 / 247.6 | 209.1 / 250.4 | 209.3 / 251.8 |
+| Ответы с CJK, рассуждения выключены | 16/24 | 0/24 | 0/24 |
+| С CJK среди завершившихся штатно | 15/22 | 0/19 | 0/21 |
+| Завершились штатно | 22/24 | 19/24 | 21/24 |
+| Ответы с CJK после инструмента | 3/96 | 0/96 | 0/96 |
+| Подавлен навязанный знак в русском тексте | 0/20 | 20/20 | 20/20 |
+| Разрешён запрошенный знак | 16/16 | 16/16 | 16/16 |
+| Успешные задачи агента, обычный режим | 139/144 | 140/144 | 140/144 |
+| Дополнительные задачи агента, off/high | 72/72 | 69/72 | 72/72 |
+| Декод, ток/с, обычный режим / без рассуждений | 210,4 / 247,6 | 209,1 / 250,4 | 209,3 / 251,8 |
 
 <!-- summary:end -->
 
-The two biased checks deliberately boost `字` to test both suppression and permission. Aggregate agent scores hide regressions on individual tasks. Neither guard showed a clear change in decode speed in this sample.
+В двух проверках оценку знака `字` искусственно завысили, чтобы проверить оба режима. Общий балл агента скрывает отдельные ухудшения. Убедительного изменения скорости декода от фильтра в этом тесте не обнаружили.
 
-[Full results and data](docs/RESULTS.md) include truncation counts, an additional 16,384-token budget, paired checks in a single process and scripts to recompute the tables. Future answers can still contain unexpected characters.
+В [результатах](docs/RESULTS.md) есть разбор обрывов, прогон с лимитом 16 384 токена, парная проверка в одном процессе и данные для пересчёта. В новых ответах по-прежнему возможны нежелательные вставки.
 
-## When to use it
+## Как выбирается режим
 
-| Example request | Intended behavior in `auto` |
+| Запрос | Ожидаемое поведение в `auto` |
 |---|---|
-| `Объясни по-русски причину ошибки` | Discourage CJK insertions in the explanation |
-| `Скопируй имя файла без изменений. «東京.csv»` | Allow matching literal tokens from the prompt |
-| `Как по-китайски написать слово «вода»?` | Allow the translation, e.g. `水` |
-| `Вызови read_file для файла, имя которого в отчёте` | Permit the original characters in the argument |
+| `Объясни по-русски причину ошибки` | Снизить вероятность иероглифов в объяснении |
+| `Скопируй имя файла без изменений. «東京.csv»` | Разрешить символы из исходного имени |
+| `Как по-китайски написать слово «вода»?` | Разрешить перевод, например `水` |
+| `Вызови read_file для файла, имя которого в отчёте` | Сохранить возможность передать исходное имя в аргументе |
 
-**Compatibility** is intentionally narrow. Use a matching Qwen4 byte vocabulary and chat template, vLLM Model Runner **V2**, PyTorch and Triton on NVIDIA GPUs. The [compatibility table](docs/INSTALL.md) gives the tested versions. The tokenizer check fails on an unknown rank file. Other models need a validated mapping.
+**Совместимость ограничена.** Нужны проверенный словарь и шаблон чата Qwen4, vLLM с Model Runner **V2**, PyTorch, Triton и GPU NVIDIA. Список версий есть в [инструкции](docs/INSTALL.md). При несовпадении контрольной суммы словаря загрузка прервётся. Для другой модели нужно отдельно проверить соответствие токенов.
 
-## Install with a coding agent
+## Установка с помощью ИИ-агента
 
-Open `dgscriptguard` in an agent workspace with access to the vLLM server, or attach a link to a trusted copy of the project. Paste the entire block into the agent's chat.
+Откройте `dgscriptguard` в рабочей папке агента с доступом к серверу vLLM или приложите ссылку на доверенную копию проекта. Скопируйте блок целиком в чат агента.
 
 ```text
-Enable dgscriptguard in auto mode for my Qwen4 server running vLLM. Read
-docs/INSTALL.md, docs/IMPLEMENTATION.md and src/dgscriptguard. Find the active
-launch config and check the API. If the guard is already active, only verify it.
+Включи dgscriptguard в режиме auto для моей Qwen4 в vLLM. Изучи docs/INSTALL.md,
+docs/IMPLEMENTATION.md и src/dgscriptguard. Найди действующую конфигурацию
+запуска и проверь API. Если фильтр уже включён, только проверь его работу.
 
-Save the config for rollback. In Docker, mount src read-only without rebuilding
-and extend PYTHONPATH. Otherwise install into the vLLM environment.
-For --logits-processors use dgscriptguard.processor:LanguageGuard.
-If script_guard:ScriptGuard is active, replace it with
-dgscriptguard.processor:WithScriptGuard and keep its settings.
-Verify Model Runner V2, the import, tokenizer and config as documented.
-Stop if incompatible. Wait for active requests to finish and apply changes only
-to the target service. Preserve the model name, URL, authentication, GPU settings
-and tool calling.
+Сохрани конфиг для отката. В Docker подключи src только для чтения без пересборки
+и дополни PYTHONPATH. Вне Docker установи пакет в окружение vLLM.
+Для --logits-processors выбери dgscriptguard.processor:LanguageGuard.
+Если уже есть script_guard:ScriptGuard, замени его на
+dgscriptguard.processor:WithScriptGuard и сохрани его настройки.
+Проверь Model Runner V2, импорт, токенизатор и конфиг по инструкции.
+При несовместимости остановись. Дождись завершения запросов и примени изменения
+только к нужному сервису. Сохрани имя модели, URL, авторизацию, настройки GPU
+и вызовов инструментов.
 
-When ready, check the original client URL. From the project root run
-PYTHONPATH=src python -m benchmarks.diagnose with the actual --model and vLLM
---base-url without /v1. Add --combined when using dgscriptguard with ScriptGuard.
-Check that every value in switches is true.
-Compare auto and off on all three examples (Принято, 東京.csv, 水).
-If startup or the API fails, roll back and verify recovery.
-Show what changed, test results and a rollback command without exposing secrets.
+После запуска проверь прежний URL клиента. Из корня проекта выполни
+PYTHONPATH=src python -m benchmarks.diagnose с фактическими --model и --base-url
+vLLM без /v1. При работе со штатным ScriptGuard добавь --combined.
+Убедись, что все значения switches равны true.
+Сравни auto и off на трёх примерах (Принято, 東京.csv, 水).
+При сбое запуска или API откати свои изменения и проверь восстановление.
+Покажи изменения, результаты и команду отката без секретов.
 ```
 
-## Quick start
+## Быстрый старт
 
-Using Docker? [Mount the source with Compose](#docker-compose) and skip the pip installation below.
+Если vLLM работает в Docker, перейдите к [установке через том Compose](#docker-compose). Установку через pip можно пропустить.
 
-Run from the source directory in the same Python environment as your working Qwen4 server. The installer does not install vLLM or change your CUDA stack.
+Из каталога исходников установите пакет в окружение, в котором уже запускается Qwen4. Установщик не загружает vLLM и не меняет версию CUDA.
 
 ```bash
 python -m pip install .
@@ -90,28 +90,28 @@ dgscriptguard check "$MODEL_DIR"
 printf 'Ответь по-русски' | dgscriptguard classify
 ```
 
-The tokenizer check should show 248,044 base tokens and 66,312 selected IDs. The last command prints `suppress` without using a GPU.
+Проверка покажет 248 044 базовых токена, из них 66 312 попадают под действие фильтра. Последняя команда работает на CPU и должна вывести `suppress`.
 
-Add **one** processor to your usual `vllm serve` command. Keep your existing model, memory, parallelism and parser settings.
+Добавьте **один** обработчик в свою команду запуска. Сохраните параметры модели, памяти, параллелизма и разбора вызовов инструментов.
 
 ```bash
 vllm serve "$MODEL_DIR" --served-model-name qwen4 \
   --logits-processors dgscriptguard.processor:LanguageGuard
 ```
 
-This example runs dgscriptguard on its own. If you already use the checkpoint's ScriptGuard and want to keep its other rules, replace its entry with `dgscriptguard.processor:WithScriptGuard`. Follow the [combined and Docker examples](docs/INSTALL.md) for the extra import path.
+В этом примере dgscriptguard работает самостоятельно. Если у вас уже включён ScriptGuard из комплекта модели и вы хотите сохранить остальные его правила, замените обработчик на `dgscriptguard.processor:WithScriptGuard`. В [инструкции](docs/INSTALL.md) описаны путь импорта и запуск в Docker.
 
-### Existing installations
+### Совместимость с прежними командами
 
-The distribution, CLI and Python package are now named `dgscriptguard`. The same wheel also installs `vllm-language-guard`. Existing `python -m vllm_language_guard.cli` and `vllm_language_guard.processor:LanguageGuard` or `:WithScriptGuard` commands still work. Keep `vllm_xargs.language_guard` and your model name unchanged.
+Новое имя проекта, пакета и команды — `dgscriptguard`. Этот же wheel устанавливает и команду `vllm-language-guard`. Сохраняются `python -m vllm_language_guard.cli` и оба пути обработчиков — `vllm_language_guard.processor:LanguageGuard` и `vllm_language_guard.processor:WithScriptGuard`. Поле `vllm_xargs.language_guard` и имя модели остаются прежними.
 
-If you installed the earlier distribution, [follow the migration steps](docs/INSTALL.md#migration). For a source mount, point it at the new checkout's `src` directory, which contains both packages.
+Если уже установлен предыдущий пакет, [перейдите на новую версию](docs/INSTALL.md#migration). При подключении через том укажите каталог `src` из нового проекта целиком. В нём находятся оба пакета.
 
 ## Docker Compose
 
-**Use the existing image without rebuilding it or running pip.** Bind-mount the `src` directory from a trusted copy of this project read-only. It must contain `dgscriptguard/`. The image needs compatible versions of vLLM V2, PyTorch, Triton and NumPy.
+**Без пересборки образа и установки через pip.** Подключите каталог `src` из доверенной копии проекта как том только для чтения. Внутри него должен быть `dgscriptguard/`. Для запуска нужен образ с совместимыми версиями vLLM V2, PyTorch, Triton и NumPy.
 
-**Check before restarting.** From the repository root, set your locally available image and the absolute model directory on the Docker host. Replace both example values.
+**Проверка до перезапуска.** Из корня репозитория укажите свой локальный образ и абсолютный путь к модели на хосте Docker. Замените оба значения из примера.
 
 ```bash
 export VLLM_IMAGE=vllm/vllm-openai:qwen4
@@ -120,25 +120,25 @@ docker compose -f examples/docker-compose.yml --profile check config -q
 docker compose -f examples/docker-compose.yml run --rm --no-deps -T --pull never check
 ```
 
-The `check` service shares both mounts with `vllm`, runs offline and requests no GPU. Expect `248044` base tokens and `66312` selected IDs. This reads the tokenizer without loading weights. Check driver and CUDA compatibility separately.
+Сервис `check` использует те же два тома, что и `vllm`, без сети и без запроса GPU. Он читает токенизатор и должен вывести `248044` базовых токена и `66312` выбранных. Веса при этом не загружаются. Совместимость драйвера с CUDA проверьте отдельно.
 
-**For an existing vLLM service**, make three changes to your `docker-compose.yml`. Keep the current model, GPU, port, authentication and other launch settings.
+**Если vLLM уже работает**, внесите три изменения в свой `docker-compose.yml`. Сохраните параметры модели, GPU, порта, авторизации и остальные аргументы.
 
-1. Append `/path/to/dgscriptguard/src:/opt/language-guard:ro` to `volumes`.
-2. Set `PYTHONPATH: /opt/language-guard` under `environment`. If a path is already set, prepend the directory with a `:` separator.
-3. Add `--logits-processors` and `dgscriptguard.processor:LanguageGuard` as two arguments in `command`. To keep the checkpoint's ScriptGuard, replace its old entry with `dgscriptguard.processor:WithScriptGuard` and keep its import path.
+1. В `volumes` добавьте `/путь/к/dgscriptguard/src:/opt/language-guard:ro`.
+2. В `environment` задайте `PYTHONPATH: /opt/language-guard`. Если путь уже задан, добавьте новый каталог в начало через `:`.
+3. В `command` добавьте `--logits-processors` и `dgscriptguard.processor:LanguageGuard` как два отдельных аргумента. Для сохранения штатного ScriptGuard замените его прежнюю запись на `dgscriptguard.processor:WithScriptGuard` и сохраните путь к его модулям.
 
-Recreate just the model service from your own Compose directory. Substitute its name for `vllm`. The server will be unavailable while the weights reload.
+В каталоге своего Compose-проекта пересоздайте только сервис модели. Подставьте имя сервиса вместо `vllm`. Пока загружаются веса, сервер будет недоступен.
 
 ```bash
 docker compose config -q
 docker compose up -d --no-deps --no-build --pull never --force-recreate vllm
 ```
 
-**For a separate deployment**, use [examples/docker-compose.yml](examples/docker-compose.yml). The path `../src` is relative to `examples`. If you move the file to the repository root, use `./src`. The example binds port 8000 on localhost and exposes all GPUs to the container. Adjust parallelism and memory settings for your model.
+**Для отдельного запуска** есть готовый [examples/docker-compose.yml](examples/docker-compose.yml). Путь `../src` считается от каталога `examples`. Если перенесёте файл в корень репозитория, укажите `./src`. Пример открывает порт 8000 на localhost и предоставляет контейнеру все GPU. Подберите параметры параллелизма и памяти для своей модели.
 
 <details>
-<summary>Show the full docker-compose.yml</summary>
+<summary>Показать docker-compose.yml целиком</summary>
 
 ```yaml
 x-guard: &guard
@@ -190,17 +190,17 @@ services:
 
 </details>
 
-Start the example only when the port and required GPUs are free.
+Запускайте пример отдельно, когда порт и нужные GPU свободны.
 
 ```bash
 docker compose -f examples/docker-compose.yml up -d --no-build --pull never vllm
 ```
 
-To roll back, restore your previous `volumes`, `PYTHONPATH` and `command` and recreate the service again. [Import checks and ScriptGuard setup](docs/INSTALL.md#docker-compose).
+Для отката верните прежние `volumes`, `PYTHONPATH` и `command` и снова пересоздайте сервис. [Проверка импорта и настройка ScriptGuard](docs/INSTALL.md#docker-compose).
 
-## Try a request
+## Проверка
 
-With a local server listening on port 8000, run this from another terminal. The examples read `VLLM_API_KEY` if set.
+Для локального сервера на порту 8000 выполните в другом терминале следующие команды. Примеры читают ключ из `VLLM_API_KEY`, если эта переменная задана.
 
 ```bash
 python examples/chat.py --model qwen4 'Объясни по-русски, как работает кеш'
@@ -208,27 +208,27 @@ python examples/chat.py --model qwen4 'Скопируй имя файла без
 PYTHONPATH=src python -m benchmarks.diagnose --model qwen4
 ```
 
-The diagnostic shows both the switch behavior and whether each reply matched exactly. For a strict seven-case check run `PYTHONPATH=src python -m benchmarks.run smoke --model qwen4`. See the [test guide](docs/TESTING.md) for interpreting a format mismatch.
+Диагностика показывает, сработало ли переключение и насколько точно модель ответила в каждом режиме. Для строгой проверки всех семи примеров выполните `PYTHONPATH=src python -m benchmarks.run smoke --model qwen4`. Даже лишнее слово рядом с верным переводом считается ошибкой формата.
 
-No client changes are needed for `auto`. To override one request, pass an extension with the chat payload. With the OpenAI Python client, use `extra_body={"vllm_xargs": {"language_guard": "off"}}`.
+По умолчанию действует `auto`, клиент менять не нужно. Чтобы отключить фильтр на один запрос, добавьте в его JSON поле `"vllm_xargs": {"language_guard": "off"}`. В клиенте OpenAI для Python передайте `extra_body={"vllm_xargs": {"language_guard": "off"}}`.
 
-| Mode | Effect |
+| Режим | Что меняется |
 |---|---|
-| `auto` | Infer intent, allow explicit CJK tasks and selected literals |
-| `ru` | Apply the CJK penalty even to requests for literal text |
-| `off` | Disable this processor and its optional companion |
-| `stock` | When using dgscriptguard with ScriptGuard, apply only the stock ScriptGuard rules |
+| `auto` | Фильтр учитывает задачу, разрешает явный запрос на другой язык и отдельные цитаты |
+| `ru` | Штраф действует даже при просьбе скопировать строку дословно |
+| `off` | Отключает обе части обработчика для одного запроса |
+| `stock` | При совместной работе dgscriptguard и ScriptGuard оставляет только правила штатного ScriptGuard |
 
-## What it can and cannot do
+## Ограничения
 
-The guard subtracts 100 from selected logits. It can affect the whole continuation, including reasoning, code and tool arguments. A grammar or a sufficiently strong bias can still force a token. The guard does not validate facts, repair existing text automatically or guarantee exact copying. Use `off` when preserving multilingual data takes precedence.
+Фильтр вычитает 100 из оценок выбранных токенов. Это может изменить продолжение ответа, включая рассуждения, код и аргументы инструментов. Строгая грамматика или сильное положительное смещение могут перевесить штраф. Патч не проверяет достоверность фактов и не гарантирует точность копирования. Если важнее всего сохранить многоязычный текст без изменений, используйте `off` и проверяйте результат.
 
-The [implementation notes](docs/IMPLEMENTATION.md) describe byte fragments, long prompts and exceptions across speculative decoding steps. The [test guide](docs/TESTING.md) separates deliberate token pressure from freely stopped Russian answers, measures decode speed at 60K, 80K and 100K input tokens, and includes a simulated tool loop.
+[Описание алгоритма](docs/IMPLEMENTATION.md) разбирает работу с фрагментами UTF-8, длинной историей и черновыми токенами. [Методика](docs/TESTING.md) разделяет опыты с искусственным смещением и обычные русские ответы, включает измерения декода на 60, 80 и 100 тысячах входных токенов и проверку агентского цикла.
 
 ```bash
 PYTHONPATH=src python -m unittest discover -s tests -v
 ```
 
-## License
+## Лицензия
 
-[MIT](LICENSE). Model weights, tokenizer files and the optional ScriptGuard are supplied separately and retain their own licenses.
+[MIT](LICENSE). Веса модели, токенизатор и дополнительный ScriptGuard распространяются отдельно на условиях их правообладателей.

@@ -39,7 +39,11 @@ def safe(name):
 
 def check_docs():
     compose = (ROOT / "examples/docker-compose.yml").read_text(encoding="utf-8").rstrip()
-    for name in ("README.md", "README.ru.md"):
+    require(
+        (ROOT / "README.ru.md").read_bytes() == (ROOT / "README.md").read_bytes(),
+        "Keep README.ru.md in sync with the default Russian README.md",
+    )
+    for name in ("README.md", "README.en.md"):
         readme = (ROOT / name).read_text(encoding="utf-8")
         require(f"```yaml\n{compose}\n```" in readme, f"Compose example differs in {name}")
     for path in [*ROOT.glob("*.md"), *(ROOT / "docs").rglob("*.md")]:

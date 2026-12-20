@@ -370,7 +370,7 @@ def main():
     if options.check:
         md = (DOCS / "RESULTS.md").read_text(encoding="utf-8")
         require(md.count(START) == md.count(END) == 1 and result in md, "Out-of-date results")
-        for name, decimal in (("README.md", "."), ("README.ru.md", ",")):
+        for name, decimal in (("README.md", ","), ("README.en.md", ".")):
             check_summary(data, (DOCS.parent / name).read_text(encoding="utf-8"), decimal)
         print("Checked observations, results and both README tables")
     else:
